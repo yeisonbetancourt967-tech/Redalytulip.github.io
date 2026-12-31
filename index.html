@@ -429,49 +429,56 @@ function weapons(){menu('Armas',[...WP.map((w,i)=>[w.n+' (daño '+w.d*w.n2+', '+
 function progress(note){menu('Tu progreso',[['Copiar mi código',()=>{const i=U.querySelector('input');i.value=btoa(JSON.stringify(S));i.select();try{document.execCommand('copy')}catch(e){}}],['Cargar el código pegado',()=>{try{const d=JSON.parse(atob(U.querySelector('input').value.trim()));if(!Array.isArray(d.own)||!Array.isArray(d.w))throw 0;for(const k in S)if(typeof d[k]==typeof S[k])S[k]=d[k];save();progress('Progreso cargado.')}catch(e){progress('Ese código no es válido. Pégalo completo.')}}],back],typeof note=='string'?note:'Copia tu código y guárdalo en un chat de WhatsApp. Para recuperar el progreso, pégalo aquí.');
 const i=document.createElement('input');i.placeholder='Pega aquí tu código';i.style.cssText='width:min(340px,86vw);padding:10px;font-size:15px;flex:none;user-select:text;-webkit-user-select:text';U.children[1].after(i)}
 function config(){menu('Configuración',[...[['snd','Sonidos'],['mus','Música'],['hq','Gráficos altos']].map(([k,t])=>[t+': '+(S[k]?'sí':'no'),()=>{S[k]^=1;save();config()}]),back])}
-/* juego en pareja: quien crea la partida calcula todo y envía imagen y sonido; la pareja envía sus botones */
-let K2={},conn=null,peer=null,linked=0;
-const newPeer=id=>new Peer(id,window.PEERCFG||{});
-let lt=0,seen=0,beat=0;
-const vid=()=>document.querySelector('video'),waitBox=document.createElement('div');waitBox.textContent='Esperando jugadores…';waitBox.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000b;font:700 22px system-ui;pointer-events:none;z-index:5';document.body.append(waitBox);
-function closeNet(){const p=peer;peer=conn=null;linked=0;K2={};if(p)p.destroy();if(vid())vid().remove();waitBox.style.display='none';if(mode=='guest')mode='menu'}
-setInterval(()=>{if(mode!='guest'&&conn&&conn.open)conn.send({beat:++beat})},500);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
+/* juego en pareja: quien crea la partida calcula todo y envía el estado; el otro teléfono lo dibuja */
+let K2={},conn=null,peer=null,linked=0,lt=0,seen=0,isGuest=0,net=null,hb=0,sfx=[],mine=null;
+const FILMS={virus,intoCave,crash,evac,enter,leave},newPeer=id=>new Peer(id,window.PEERCFG||{});
+const waitBox=document.createElement('div');waitBox.textContent='Esperando jugadores…';waitBox.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000b;font:700 22px system-ui;pointer-events:none;z-index:5';document.body.append(waitBox);
+const tone0=tone,noise0=noise;
+tone=function(...a){if(conn&&!isGuest&&!a[5]&&sfx.length<12)sfx.push(['t',a]);tone0(...a)};
+noise=function(...a){if(conn&&!isGuest&&!a[4]&&sfx.length<12)sfx.push(['n',a]);noise0(...a)};
+function closeNet(){const p=peer;peer=conn=null;linked=0;K2={};net=null;if(p)p.destroy();waitBox.style.display='none';if(isGuest){isGuest=0;S=mine;mode='menu';size()}}
 function host(){audio();closeNet();const code=Math.random().toString(36).slice(2,7).toUpperCase();
-menu('Crear partida',[['Cancelar',()=>{closeNet();main()}]],'Preparando…');peer=newPeer('gtb-'+code);
-peer.on('open',()=>menu('Tu código: '+code,[['Cancelar',()=>{closeNet();main()}]],'Envíaselo a tu pareja y deja esta pantalla abierta.'));
-peer.on('disconnected',()=>setTimeout(()=>{if(peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()},1500));
-peer.on('connection',c=>{if(conn&&conn!==c)conn.close();conn=c;seen=0;c.on('open',()=>{const before=mode;const v=C.captureStream(30),d=A.createMediaStreamDestination();master.connect(d);mus.connect(d);v.addTrack(d.stream.getAudioTracks()[0]);peer.call(c.peer,v);linked=1;
-const m=before;if(m!='menu')mode='pause';const go=()=>{mode=m;U.style.display='none';document.querySelectorAll('.t').forEach(b=>b.style.display=['play','cine'].includes(m)?'block':'none')};
-menu('¡Pareja conectada!',[...(m!='menu'&&m!='pause'&&m!='over'?[['Seguir donde estábamos',go]]:S.cp.ch?[['Continuar partida guardada',()=>{const c=S.cp;if(c.x||c.w){cp={...c};start(c.ch)}else story(c.ch)}]]:[]),['Elegir episodio',chapters],['Jugar desde el inicio',()=>story(1)]],'Tu pareja controla al soldado verde.')});
-c.on('data',m=>{if(c!==conn)return;if(m.ok)seen=Date.now();else if(m.k)K2[m.k]=m.v});
+const lobby=note=>menu('Tu código: '+code,[['Copiar código',()=>{const ok=()=>lobby('¡Código copiado! Pégalo en WhatsApp y vuelve aquí.');try{navigator.clipboard.writeText(code).then(ok,()=>lobby('No se pudo copiar. Escríbelo: '+code))}catch(e){lobby('No se pudo copiar. Escríbelo: '+code)}}],['Cancelar',()=>{closeNet();main()}]],note||'Envíaselo a tu pareja y vuelve a esta pantalla.');
+menu('Crear partida',[['Cancelar',()=>{closeNet();main()}]],'Preparando…');peer=newPeer('gtb-'+code);const me=peer;
+const again=()=>setTimeout(()=>{if(peer===me&&me.disconnected&&!me.destroyed)me.reconnect()},1500);
+let shown=0;me.on('open',()=>{if(!shown){shown=1;lobby()}});me.on('disconnected',again);
+me.on('connection',c=>{if(conn)conn.close();conn=c;seen=0;c.on('open',()=>{if(c!==conn)return;const m=mode;linked=1;if(m!='menu')mode='pause';
+const go=()=>{mode=m;U.style.display='none';btns(['play','cine'].includes(m)?'block':'none')},on=['play','story','cine','film','gold','end'].includes(m);
+menu('¡Pareja conectada!',[...(on?[['Seguir donde estábamos',go]]:S.cp.ch?[['Continuar partida guardada',()=>{const q=S.cp;if(q.x||q.w){cp={...q};start(q.ch)}else story(q.ch)}]]:[]),['Elegir episodio',chapters],['Jugar desde el inicio',()=>story(1)]],'Tu pareja controla al soldado verde.')});
+c.on('data',d=>{if(c!==conn)return;if(d.ok)seen=Date.now();else if(d.k)K2[d.k]=d.v});
 c.on('close',()=>{if(c!==conn)return;conn=null;linked=0;K2={};say('Tu pareja se desconectó',4)})});
-peer.on('error',()=>{if(!peer.open&&!linked&&mode=='menu')menu('No se pudo conectar',[['Volver',()=>{closeNet();main()}]],'Revisa tu internet e inténtalo otra vez.')})}
-function join(){audio();closeNet();menu('Unirme',[['Conectar',()=>{const code=U.querySelector('input').value.trim().toUpperCase();if(!code)return;connect(code)}],['Volver',main]],'Escribe el código que te envió tu pareja.');
+me.on('error',()=>{if(!shown&&peer===me)menu('No se pudo conectar',[['Volver',()=>{closeNet();main()}]],'Revisa tu internet e inténtalo otra vez.')});}
+setInterval(()=>{if(isGuest||!conn||!conn.open)return;const dc=conn.dataChannel;if(dc&&dc.bufferedAmount>100000)return;
+const st={mode,ch,cam,time,ents,shots,fx,planes,msg,msgT,shake,covers,cp,df,inCave,skyT,hurtMan,boss,talk,scene,line,cl,ci,ct,et,ft,W,S,sfx,pi:ents.indexOf(P),P:P&&ents.indexOf(P)<0?P:null,len,film:Object.keys(FILMS).find(k=>FILMS[k]===film)};
+conn.send(JSON.stringify(st));sfx=[]},66);
+function join(){audio();closeNet();menu('Unirme',[['Conectar',()=>{const code=U.querySelector('input').value.trim().toUpperCase().slice(-5);if(code)connect(code)}],['Volver',main]],'Escribe o pega el código que te envió tu pareja.');
 const i=document.createElement('input');i.placeholder='Código';i.style.cssText='width:200px;padding:10px;font-size:22px;text-align:center;flex:none;user-select:text;-webkit-user-select:text';U.children[1].after(i)}
-function connect(code){const fail=t=>{closeNet();menu('No se pudo conectar',[['Volver',main]],t)};
-menu('Conectando…',[['Cancelar',()=>{closeNet();main()}]]);peer=newPeer();
-const wait=setTimeout(()=>fail('Comprueba el código y prueba con otra red (wifi o datos).'),25000);
-peer.on('error',()=>{clearTimeout(wait);fail('Código no encontrado o sin conexión.')});
-const mine=peer;let hb=Date.now(),vt=-1,moved=Date.now();
-peer.on('open',()=>{conn=peer.connect('gtb-'+code);conn.on('data',m=>{if(m.beat)hb=Date.now()});conn.on('close',()=>{if(peer===mine)fail('La partida se cerró.')})});
-peer.on('call',call=>{call.answer();call.on('stream',st=>{clearTimeout(wait);if(mode=='guest')return;mode='guest';U.style.display='none';const v=document.createElement('video');v.autoplay=v.playsInline=true;v.srcObject=st;v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
-v.onpointerdown=()=>{v.muted=false;v.play()};C.after(v);v.play().catch(()=>{v.muted=true;v.play()});moved=hb=Date.now();
-const tick=setInterval(()=>{if(peer!==mine){clearInterval(tick);return}const now=Date.now();if(v.currentTime!=vt){vt=v.currentTime;moved=now;if(conn&&conn.open)conn.send({ok:1})}
-waitBox.style.display=now-hb>2500||now-moved>2500?'flex':'none';if(now-moved>8000&&!document.hidden){clearInterval(tick);closeNet();connect(code)}},400);
-document.querySelectorAll('.t').forEach(b=>b.style.display=['re','sw','p'].includes(b.dataset.k)?'none':'block')})})}
-const sendKey=(k,v)=>{if(mode=='guest'&&conn){conn.send({k,v});return true}return false};
+function connect(code){const fail=t=>{closeNet();menu('No se pudo conectar',[['Reintentar',()=>connect(code)],['Volver',main]],t)};
+menu('Conectando…',[['Cancelar',()=>{closeNet();main()}]]);peer=newPeer();const me=peer;
+const wait=setTimeout(()=>{if(peer===me&&!net)fail('Comprueba el código y que tu pareja siga en el juego.')},20000);
+me.on('error',()=>{if(peer===me&&!net){clearTimeout(wait);fail('Código no encontrado o sin conexión.')}});
+me.on('open',()=>{const c=peer.connect('gtb-'+code,{reliable:true});conn=c;
+c.on('data',d=>{if(peer!==me)return;const st=JSON.parse(d);if(!isGuest){isGuest=1;mine=S;U.style.display='none';btns('block');document.querySelectorAll('.t').forEach(b=>{if(['re','sw','p'].includes(b.dataset.k))b.style.display='none'})}
+for(const [k,a] of st.sfx)(k=='t'?tone0:noise0)(...a.map(x=>x===null?undefined:x));net=st;hb=Date.now()});
+c.on('close',()=>{if(peer===me)fail('La partida se cerró.')})})}
+setInterval(()=>{if(!isGuest)return;const late=Date.now()-hb>2500;waitBox.style.display=late?'flex':'none';if(!late&&conn&&conn.open)conn.send({ok:1})},400);
+function guestDraw(){const n=net;if(!n)return;S=n.S;if(W!=n.W){W=n.W;C.width=W}
+({mode,ch,cam,time,ents,shots,fx,planes,msg,msgT,shake,covers,cp,df,inCave,skyT,hurtMan,boss,talk,scene,line,cl,ci,ct,et,ft,len}=n);P=n.pi>=0?ents[n.pi]:n.P;
+if(mode=='story')drawStory();else if(mode=='cine')drawCine();else if(mode=='gold'){hit=1;drawGold(0)}else if(mode=='end'){up=1;drawEnd(0)}else if(mode=='film'){film=FILMS[n.film];after=()=>{};drawFilm(0)}else if(mode=='play')render();
+else{R(0,0,W,H,'#0d1b2a');g.textAlign='center';g.fillStyle='#fff';g.font='bold 22px system-ui';g.fillText('Tu pareja está en el menú…',W/2,H/2)}}
+const sendKey=(k,v)=>{if(isGuest){if(k&&conn&&conn.open)conn.send({k,v});return true}return false};
 /* controles */
 function press(k){if(mode!='play')return;if(k=='re')reload();else if(k=='sw')swap();else if(k=='p'){mode='pause';menu('Pausa',[['Seguir jugando',()=>{mode='play';U.style.display='none';document.querySelectorAll('.t').forEach(b=>b.style.display='block')}],['Menú principal',main]])}else K[k]=1}
 document.querySelectorAll('.t').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();audio();if(!sendKey(k,1))press(k)};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{K[k]=0;sendKey(k,0)};b.oncontextmenu=e=>e.preventDefault()});
 const KM={KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyW:'j',ArrowUp:'j',Space:'j',KeyJ:'f',KeyR:'re',KeyQ:'sw',Escape:'p',ShiftLeft:'shift',KeyS:'c',ArrowDown:'c'};
-addEventListener('keydown',e=>{if(mode=='guest'){const k=KM[e.code];if(k){e.preventDefault();sendKey(k,1)}return}const k=KM[e.code];if(k&&mode=='play'){e.preventDefault();if(!e.repeat)press(k)}});
+addEventListener('keydown',e=>{if(isGuest){const k=KM[e.code];if(k){e.preventDefault();sendKey(k,1)}return}const k=KM[e.code];if(k&&mode=='play'){e.preventDefault();if(!e.repeat)press(k)}});
 addEventListener('keyup',e=>{K[KM[e.code]]=0;sendKey(KM[e.code],0)});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;mouse=null});
 function pos(e){const s=Math.min(innerWidth/W,innerHeight/H);return{x:(e.clientX-(innerWidth-W*s)/2)/s,y:(e.clientY-(innerHeight-H*s)/2)/s}}
 C.onpointerdown=e=>{audio();if(e.pointerType=='mouse'&&mode=='play')mouse=pos(e)};
 C.onpointermove=e=>{if(mouse&&e.pointerType=='mouse')mouse=pos(e)};addEventListener('pointerup',e=>{if(e.pointerType=='mouse')mouse=null});
 let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;requestAnimationFrame(loop);
+if(isGuest){guestDraw();return}
 if(linked&&['play','story','cine','film','gold','end'].includes(mode)&&Date.now()-seen>2500){R(0,0,W,H,'#0d1b2a');g.textAlign='center';g.fillStyle='#fff';g.font='bold 24px system-ui';g.fillText('Esperando jugadores'+'.'.repeat(1+Math.floor(t/500)%3),W/2,H/2);return}
 if(mode=='story'||mode=='cine'){const line_=mode=='story'?STORY[scene][line]:cl[ci];lt+=dt;if(lt>2.5+line_[1].length*.05){if(mode=='story')next();else cineNext()}}
 if(linked&&(mode=='pause'||mode=='over'))render();

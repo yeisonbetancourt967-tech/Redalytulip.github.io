@@ -98,8 +98,8 @@ function reload(){const w=WP[P.w];if(!P.rl&&P.ammo[P.w]<w.m){P.rl=WP[P.w].rt;noi
 function swap(){do P.w=(P.w+1)%WP.length;while(!S.w[P.w]&&P.w!=3);P.rl=0;say(WP[P.w].n,1);tone(500,.08,'square',.15,900)}
 function move(e,dir,sp,dt){if(!dir){e.mv=0;return}e.x=Math.max(30,Math.min(len-30,e.x+dir*sp*dt));e.f=dir;e.mv=sp;const o=e.ph;e.ph+=dt*sp/17;if(e==P&&e.y>=GY&&Math.floor(o/3.14)!=Math.floor(e.ph/3.14))noise(.06,.2,600)}
 let covers=[],ev=[],hurtMan=null,boss=null,alarmT=0,cl=[],ci=0;
-function cine(l){cl=l;ci=0;mode='cine';for(const k in K)K[k]=0;mouse=null}
-function cineNext(){if(++ci>=cl.length)mode='play'}
+function cine(l){lt=0;cl=l;ci=0;mode='cine';for(const k in K)K[k]=0;mouse=null}
+function cineNext(){lt=0;if(++ci>=cl.length)mode='play'}
 let talk=null;const radio=t=>{const a=ents.find(e=>e.team>0&&e!=P&&!e.companion&&!e.dead&&!(e.hide>0)&&e.x>cam+60&&e.x<cam+W-60),m=a||ents.find(e=>e.companion);talk={m,who:a?'Soldado':'Compañero',t,left:4};noise(.15,.15,4000);tone(1500,.07,'square',.08)};
 const ambush=(x,n)=>{for(let i=0;i<n;i++)foe(x+i*55);radio('¡Emboscada! Contactos al frente')};
 function officer(x){boss=unit(-1,'heavy',x,{hp:320,sh:350,w:6});radio('Misión secundaria: abate al oficial enemigo (+120)')}
@@ -390,14 +390,14 @@ const STORY=[0,[['Comandante','Soldado, nuestra base está bajo fuego. Aterrizam
 [['Tú','Estos túneles bajan mucho.'],['Acompañante','Aquí quizá sepamos cómo nos encontraron.'],['Tú','Sigamos con cuidado.']],
 [['Tú','Por fin fuera. Volvamos a casa.'],['Acompañante','Queda camino. No bajes la guardia.']],[],
 [['Tú','El campamento cayó. ¿Oyes eso?'],['Acompañante','Disparos adelante. Y algo que no suena humano.']]];
-function story(n){inCave=0;cp={ch:n,x:0};if(n==7){ch=7;play(virus,()=>start(7));return}scene=n;line=0;mode='story';U.style.display='none';ch=n;document.querySelectorAll('.t').forEach(b=>b.style.display='none')}
+function story(n){lt=0;inCave=0;cp={ch:n,x:0};if(n==7){ch=7;play(virus,()=>start(7));return}scene=n;line=0;mode='story';U.style.display='none';ch=n;document.querySelectorAll('.t').forEach(b=>b.style.display='none')}
 function bubble(sx,who,text){g.font='17px system-ui';const max=Math.min(340,W-60),L=[''];for(const w of text.split(' ')){const i=L.length-1;if(L[i]&&g.measureText(L[i]+w).width>max)L.push(w+' ');else L[i]+=w+' '}
 const bw=max+28,bh=36+L.length*22,x=Math.max(10,Math.min(W-bw-10,sx-bw/2)),y=278-bh,tx=Math.max(x+20,Math.min(x+bw-20,sx));R(x,y,bw,bh,'#fff',14);poly('#fff',tx-10,y+bh-1,tx+10,y+bh-1,Math.max(tx-22,Math.min(tx+22,sx)),302);
 g.textAlign='left';g.fillStyle='#1456a0';g.font='bold 14px system-ui';g.fillText(who,x+14,y+20);g.fillStyle='#111';g.font='17px system-ui';L.forEach((l,i)=>g.fillText(l,x+14,y+44+i*22))}
 function drawCine(){render();const [who,text]=cl[ci];R(0,0,W,30,'#000');R(0,H-30,W,30,'#000');
 const c=ents.find(e=>e.companion),al=ents.find(e=>e.team>0&&e!=P&&!e.companion&&e.x>cam+30&&e.x<cam+W-30),m=who=='Tú'?P:who=='Acompañante'?c:who=='Soldado'?al:null;let sx;
 if(m)sx=m.x-cam;else{sx=W*.78;soldier({x:sx,y:GY,team:1,f:-1,aim:2.9,w:0,ph:1,hp:1,max:1,cmd:who=='Comandante'},sx)}
-bubble(sx,who,text);g.textAlign='center';g.fillStyle='#fff';g.font='13px system-ui';g.fillText('Toca para continuar',W/2,H-10)}
+bubble(sx,who,text);g.textAlign='center';g.fillStyle='#fff';g.font='13px system-ui';g.fillText('',W/2,H-10)}
 function cabin(){R(0,0,W,H,'#222e3c');
 for(let i=0;i<=5;i++){const x=i*W/5;R(x-7,50,18,GY-50,'#34465a');R(x-3,50,4,GY-50,'#46596e');for(let y=80;y<GY;y+=45)O(x+2,y,2.5,'#9fb2c4')}
 R(0,0,W,56,'#111a25');R(0,56,W,12,'#3e5064');limb('#8c99a6',4,0,92,W,92);limb('#c9962a',3,0,104,W,104);
@@ -411,9 +411,9 @@ function drawStory(){time+=.016;const [who,text]=STORY[scene][line];
 if(scene==1||scene==4){cabin()}else{cam=0;world();if(scene==3)base(W*.62,-1);else if(scene<4)base(30,1);else if(scene==6)base(30,-1);ground()}
 const mk=(x,o)=>soldier(Object.assign({x,y:GY,team:1,ph:x,f:1,aim:.5,w:0,mv:0,hp:1,max:1},o),x);
 mk(W*.3,{companion:1});mk(W*.42,{hero:1});if(scene<5)mk(W*.66,{f:-1,aim:2.6,cmd:scene<4});if(scene<4)for(let i=0;i<S.own.filter((o,k)=>o&&S.on[k]).length;i++)mk(40+i*40,{});
-bubble(who=='Tú'?W*.42:who=='Acompañante'?W*.3:W*.66,who,text);g.textAlign='right';g.font='13px system-ui';g.fillStyle='#fff';g.fillText('Toca para continuar',W-20,H-14);
+bubble(who=='Tú'?W*.42:who=='Acompañante'?W*.3:W*.66,who,text);g.textAlign='right';g.font='13px system-ui';g.fillStyle='#fff';g.fillText('',W-20,H-14);
 g.textAlign='center';g.font='bold 20px system-ui';g.fillStyle='#fff';g.fillText(NAMES[scene],W/2,26)}
-function next(){if(mode!='story')return;tone(600,.06,'sine',.1);if(++line>=STORY[scene].length){if(scene==4)play(crash,()=>start(4));else start(scene)}}
+function next(){if(mode!='story')return;lt=0;tone(600,.06,'sine',.1);if(++line>=STORY[scene].length){if(scene==4)play(crash,()=>start(4));else start(scene)}}
 /* menús */
 function menu(title,items,note=''){U.style.display='flex';document.querySelectorAll('.t').forEach(b=>b.style.display='none');U.innerHTML=`<h1>${title}</h1><div>${note}</div>`;
 for(const [t,fn,off] of items){const b=document.createElement('button');b.textContent=t;b.disabled=!!off;b.onclick=()=>{audio();fn()};U.append(b)}}
@@ -432,37 +432,49 @@ function config(){menu('Configuración',[...[['snd','Sonidos'],['mus','Música']
 /* juego en pareja: quien crea la partida calcula todo y envía imagen y sonido; la pareja envía sus botones */
 let K2={},conn=null,peer=null,linked=0;
 const newPeer=id=>new Peer(id,window.PEERCFG||{});
-function closeNet(){if(peer)peer.destroy();peer=conn=null;linked=0;K2={}}
+let lt=0,seen=0,beat=0;
+const vid=()=>document.querySelector('video'),waitBox=document.createElement('div');waitBox.textContent='Esperando jugadores…';waitBox.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000b;font:700 22px system-ui;pointer-events:none;z-index:5';document.body.append(waitBox);
+function closeNet(){const p=peer;peer=conn=null;linked=0;K2={};if(p)p.destroy();if(vid())vid().remove();waitBox.style.display='none';if(mode=='guest')mode='menu'}
+setInterval(()=>{if(mode!='guest'&&conn&&conn.open)conn.send({beat:++beat})},500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()});
 function host(){audio();closeNet();const code=Math.random().toString(36).slice(2,7).toUpperCase();
 menu('Crear partida',[['Cancelar',()=>{closeNet();main()}]],'Preparando…');peer=newPeer('gtb-'+code);
 peer.on('open',()=>menu('Tu código: '+code,[['Cancelar',()=>{closeNet();main()}]],'Envíaselo a tu pareja y deja esta pantalla abierta.'));
-peer.on('connection',c=>{conn=c;c.on('open',()=>{const v=C.captureStream(30),d=A.createMediaStreamDestination();master.connect(d);mus.connect(d);v.addTrack(d.stream.getAudioTracks()[0]);peer.call(c.peer,v);linked=1;
-menu('¡Pareja conectada!',[['Elegir episodio',chapters],['Jugar desde el inicio',()=>story(1)]],'Tu pareja controla al soldado verde.')});
-c.on('data',m=>{if(m.tap){if(mode=='story')next();else if(mode=='cine')cineNext()}else K2[m.k]=m.v});
-c.on('close',()=>{linked=0;K2={};say('Tu pareja se desconectó',4)})});
-peer.on('error',()=>menu('No se pudo conectar',[['Volver',()=>{closeNet();main()}]],'Revisa tu internet e inténtalo otra vez.'))}
+peer.on('disconnected',()=>setTimeout(()=>{if(peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()},1500));
+peer.on('connection',c=>{if(conn&&conn!==c)conn.close();conn=c;seen=0;c.on('open',()=>{const before=mode;const v=C.captureStream(30),d=A.createMediaStreamDestination();master.connect(d);mus.connect(d);v.addTrack(d.stream.getAudioTracks()[0]);peer.call(c.peer,v);linked=1;
+const m=before;if(m!='menu')mode='pause';const go=()=>{mode=m;U.style.display='none';document.querySelectorAll('.t').forEach(b=>b.style.display=['play','cine'].includes(m)?'block':'none')};
+menu('¡Pareja conectada!',[...(m!='menu'&&m!='pause'&&m!='over'?[['Seguir donde estábamos',go]]:S.cp.ch?[['Continuar partida guardada',()=>{const c=S.cp;if(c.x||c.w){cp={...c};start(c.ch)}else story(c.ch)}]]:[]),['Elegir episodio',chapters],['Jugar desde el inicio',()=>story(1)]],'Tu pareja controla al soldado verde.')});
+c.on('data',m=>{if(c!==conn)return;if(m.ok)seen=Date.now();else if(m.k)K2[m.k]=m.v});
+c.on('close',()=>{if(c!==conn)return;conn=null;linked=0;K2={};say('Tu pareja se desconectó',4)})});
+peer.on('error',()=>{if(!peer.open&&!linked&&mode=='menu')menu('No se pudo conectar',[['Volver',()=>{closeNet();main()}]],'Revisa tu internet e inténtalo otra vez.')})}
 function join(){audio();closeNet();menu('Unirme',[['Conectar',()=>{const code=U.querySelector('input').value.trim().toUpperCase();if(!code)return;connect(code)}],['Volver',main]],'Escribe el código que te envió tu pareja.');
 const i=document.createElement('input');i.placeholder='Código';i.style.cssText='width:200px;padding:10px;font-size:22px;text-align:center;flex:none;user-select:text;-webkit-user-select:text';U.children[1].after(i)}
 function connect(code){const fail=t=>{closeNet();menu('No se pudo conectar',[['Volver',main]],t)};
 menu('Conectando…',[['Cancelar',()=>{closeNet();main()}]]);peer=newPeer();
 const wait=setTimeout(()=>fail('Comprueba el código y prueba con otra red (wifi o datos).'),25000);
 peer.on('error',()=>{clearTimeout(wait);fail('Código no encontrado o sin conexión.')});
-peer.on('open',()=>{conn=peer.connect('gtb-'+code);conn.on('close',()=>fail('La partida se cerró.'))});
+const mine=peer;let hb=Date.now(),vt=-1,moved=Date.now();
+peer.on('open',()=>{conn=peer.connect('gtb-'+code);conn.on('data',m=>{if(m.beat)hb=Date.now()});conn.on('close',()=>{if(peer===mine)fail('La partida se cerró.')})});
 peer.on('call',call=>{call.answer();call.on('stream',st=>{clearTimeout(wait);if(mode=='guest')return;mode='guest';U.style.display='none';const v=document.createElement('video');v.autoplay=v.playsInline=true;v.srcObject=st;v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
-v.onpointerdown=()=>{v.muted=false;v.play();conn.send({tap:1})};C.after(v);v.play().catch(()=>{v.muted=true;v.play()});
+v.onpointerdown=()=>{v.muted=false;v.play()};C.after(v);v.play().catch(()=>{v.muted=true;v.play()});moved=hb=Date.now();
+const tick=setInterval(()=>{if(peer!==mine){clearInterval(tick);return}const now=Date.now();if(v.currentTime!=vt){vt=v.currentTime;moved=now;if(conn&&conn.open)conn.send({ok:1})}
+waitBox.style.display=now-hb>2500||now-moved>2500?'flex':'none';if(now-moved>8000&&!document.hidden){clearInterval(tick);closeNet();connect(code)}},400);
 document.querySelectorAll('.t').forEach(b=>b.style.display=['re','sw','p'].includes(b.dataset.k)?'none':'block')})})}
 const sendKey=(k,v)=>{if(mode=='guest'&&conn){conn.send({k,v});return true}return false};
 /* controles */
 function press(k){if(mode!='play')return;if(k=='re')reload();else if(k=='sw')swap();else if(k=='p'){mode='pause';menu('Pausa',[['Seguir jugando',()=>{mode='play';U.style.display='none';document.querySelectorAll('.t').forEach(b=>b.style.display='block')}],['Menú principal',main]])}else K[k]=1}
 document.querySelectorAll('.t').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();audio();if(!sendKey(k,1))press(k)};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{K[k]=0;sendKey(k,0)};b.oncontextmenu=e=>e.preventDefault()});
 const KM={KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyW:'j',ArrowUp:'j',Space:'j',KeyJ:'f',KeyR:'re',KeyQ:'sw',Escape:'p',ShiftLeft:'shift',KeyS:'c',ArrowDown:'c'};
-addEventListener('keydown',e=>{if(mode=='guest'){const k=KM[e.code];if(k){e.preventDefault();sendKey(k,1)}return}if(mode=='cine'&&(e.code=='Space'||e.code=='Enter')){e.preventDefault();if(!e.repeat)cineNext();return}if(mode=='story'&&(e.code=='Space'||e.code=='Enter')){e.preventDefault();if(!e.repeat)next();return}const k=KM[e.code];if(k&&mode=='play'){e.preventDefault();if(!e.repeat)press(k)}});
+addEventListener('keydown',e=>{if(mode=='guest'){const k=KM[e.code];if(k){e.preventDefault();sendKey(k,1)}return}const k=KM[e.code];if(k&&mode=='play'){e.preventDefault();if(!e.repeat)press(k)}});
 addEventListener('keyup',e=>{K[KM[e.code]]=0;sendKey(KM[e.code],0)});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;mouse=null});
 function pos(e){const s=Math.min(innerWidth/W,innerHeight/H);return{x:(e.clientX-(innerWidth-W*s)/2)/s,y:(e.clientY-(innerHeight-H*s)/2)/s}}
-C.onpointerdown=e=>{audio();if(mode=='story')next();else if(mode=='cine')cineNext();else if(e.pointerType=='mouse'&&mode=='play')mouse=pos(e)};
+C.onpointerdown=e=>{audio();if(e.pointerType=='mouse'&&mode=='play')mouse=pos(e)};
 C.onpointermove=e=>{if(mouse&&e.pointerType=='mouse')mouse=pos(e)};addEventListener('pointerup',e=>{if(e.pointerType=='mouse')mouse=null});
 let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;requestAnimationFrame(loop);
+if(linked&&['play','story','cine','film','gold','end'].includes(mode)&&Date.now()-seen>2500){R(0,0,W,H,'#0d1b2a');g.textAlign='center';g.fillStyle='#fff';g.font='bold 24px system-ui';g.fillText('Esperando jugadores'+'.'.repeat(1+Math.floor(t/500)%3),W/2,H/2);return}
+if(mode=='story'||mode=='cine'){const line_=mode=='story'?STORY[scene][line]:cl[ci];lt+=dt;if(lt>2.5+line_[1].length*.05){if(mode=='story')next();else cineNext()}}
+if(linked&&(mode=='pause'||mode=='over'))render();
 if(mode=='play'){update(dt);if(mode=='play')render()}else if(mode=='story')drawStory();else if(mode=='cine')drawCine();else if(mode=='gold')drawGold(dt);else if(mode=='end')drawEnd(dt);else if(mode=='film')drawFilm(dt);else if(mode=='menu'){ch=1;time+=dt;cam=0;world();base(W*.5,1);ground()}}
 P={x:0};main();requestAnimationFrame(loop);
 </script></body></html>
